@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retas - Desktop Web</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e1a;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== ANIMASI ===== */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== FLOATING TRIGGER (GANTI HEADER) ===== */
+        .floating-trigger {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 250; /* Di atas sidebar overlay */
+        }
+
+        /* ===== HAMBURGER CORNER ===== */
+        .hamburger {
+            width: 40px;
+            height: 40px;
+            background: rgba(15, 20, 32, 0.85);
+            border: 1.5px solid rgba(0, 212, 255, 0.25);
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .hamburger:hover {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: rgba(0, 212, 255, 0.5);
+        }
+
+        .hamburger:active {
+            transform: scale(0.92);
+        }
+
+        .hamburger span {
+            display: block;
+            width: 18px;
+            height: 2px;
+            background: #c8d0dc;
+            border-radius: 2px;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .hamburger.active span:nth-child(1) {
+            transform: rotate(45deg) translate(4px, 4px);
+            background: #00d4ff;
+        }
+
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0);
+        }
+
+        .hamburger.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(4px, -4px);
+            background: #00d4ff;
+        }
+
+        /* ===== LOGO & STATUS DI DALAM SIDEBAR ===== */
+        .logo {
+            font-size: 20px;
+            font-weight: 800;
+            color: #e8edf5;
+            letter-spacing: 0.5px;
+        }
+
+        .logo .highlight {
+            background: linear-gradient(135deg, #00d4ff, #7b2ffc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo small {
+            font-size: 10px;
+            color: #4a5a72;
+            font-weight: 400;
+            -webkit-text-fill-color: #4a5a72;
+            letter-spacing: 0.3px;
+            margin-left: 4px;
+        }
+
+        .status {
+            color: #00d4ff;
+            font-size: 10px;
+            background: rgba(0, 212, 255, 0.06);
+            padding: 4px 14px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 212, 255, 0.12);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #00d4ff;
+            animation: pulse 1.8s ease-in-out infinite;
+        }
+
+        /* ===== SIDEBAR (LACI) ===== */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 150;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 280px;
+            height: 100%;
+            background: linear-gradient(180deg, #0f1420, #161e2e);
+            z-index: 200;
+            transform: translateX(-100%);
+            transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            padding: 18px 16px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(0, 212, 255, 0.06);
+            box-shadow: 8px 0 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(30, 42, 58, 0.3);
+            margin-bottom: 16px;
+            margin-top: 45px; /* Memberi ruang agar tidak tertabrak tombol hamburger */
+        }
+
+        .sidebar-title {
+            color: #4a5a72;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 2px;
+            color: #8a9bb0;
+            border: 1px solid transparent;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(0, 212, 255, 0.05);
+            color: #e8edf5;
+            transform: translateX(3px);
+            border-color: rgba(0, 212, 255, 0.05);
+        }
+
+        .sidebar-item.active {
+            background: rgba(0, 212, 255, 0.07);
+            color: #00d4ff;
+            border-color: rgba(0, 212, 255, 0.12);
+        }
+
+        .sidebar-item .label {
+            flex: 1;
+        }
+
+        .sidebar-item .badge {
+            background: rgba(0, 212, 255, 0.06);
+            color: #00d4ff;
+            font-size: 7px;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: rgba(30, 42, 58, 0.25);
+            margin: 8px 0 12px 0;
+        }
+
+        .sidebar-footer {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(30, 42, 58, 0.25);
+        }
+
+        .sidebar-footer .sidebar-item {
+            font-size: 12px;
+        }
+
+        /* ===== IFRAME CONTAINER (FULL LAYAR 100%) ===== */
+        .iframe-container {
+            flex: 1;
+            background: #ffffff;
+            position: relative;
+            margin-top: 0px; /* Diubah menjadi 0 agar full ke atas */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* ===== LOADING ===== */
+        .loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 14, 26, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-brand {
+            font-size: 34px;
+            font-weight: 900;
+            color: #e8edf5;
+            letter-spacing: 2px;
+        }
+
+        .loading-brand span {
+            background: linear-gradient(135deg, #00d4ff, #7b2ffc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .loading-sub {
+            color: #4a5a72;
+            font-size: 10px;
+            letter-spacing: 4px;
+            font-weight: 300;
+            margin-bottom: 28px;
+            margin-top: 4px;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(0, 212, 255, 0.06);
+            border-top: 3px solid #00d4ff;
+            border-right: 3px solid #7b2ffc;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 18px;
+            color: #6a7a8f;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+        }
+
+        .loading-text .highlight {
+            color: #00d4ff;
+        }
+
+        .loading-dots {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .loading-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #00d4ff;
+            animation: pulse 1.4s ease-in-out infinite;
+        }
+
+        .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: rgba(18, 24, 40, 0.95);
+            color: #e8edf5;
+            padding: 9px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.12);
+            backdrop-filter: blur(12px);
+            font-size: 12px;
+            z-index: 9999;
+            transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            font-weight: 400;
+            letter-spacing: 0.2px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .toast-dot.success { background: #00d4ff; }
+        .toast-dot.info { background: #7b2ffc; }
+        .toast-dot.warning { background: #ffd93d; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 260px;
+                padding: 14px 12px;
+            }
+            .iframe-container {
+                margin-top: 0px;
+            }
+            .loading-brand { font-size: 28px; }
+            .loading-sub { font-size: 9px; }
+            .spinner { width: 28px; height: 28px; }
+            .toast {
+                font-size: 10px;
+                padding: 8px 14px;
+                bottom: 16px;
+                width: 90%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                width: 100%;
+                border-radius: 0;
+            }
+            .hamburger {
+                width: 36px;
+                height: 36px;
+                gap: 3px;
+            }
+            .hamburger span {
+                width: 14px;
+                height: 1.5px;
+            }
+            .loading-brand { font-size: 24px; }
+            .iframe-container {
+                margin-top: 0px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TOMBOL MELAYANG DI POJOK ===== -->
+    <div class="floating-trigger">
+        <button class="hamburger" id="hamburger" aria-label="Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
+
+    <!-- ===== SIDEBAR OVERLAY ===== -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ===== SIDEBAR (LACI) ===== -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <!-- Logo Pindahan dari Header Atas -->
+            <div class="logo">
+                <span class="highlight">RETAS</span>
+                <small>desktop web</small>
+            </div>
+            <!-- Status Pindahan dari Header Atas -->
+            <div>
+                <div class="status">
+                    <span class="status-dot"></span>
+                    DESKTOP
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-title">Aplikasi</div>
+
+        <div class="sidebar-item active" data-url="https://www.office.com/launch/word?ui=id-ID&rs=ID&auth=2">
+            <span class="label">Word</span>
+            <span class="badge">WEB</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://www.office.com/launch/excel?ui=id-ID&rs=ID&auth=2">
+            <span class="label">Excel</span>
+            <span class="badge">WEB</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://www.canva.com/">
+            <span class="label">Canva</span>
+            <span class="badge">WEB</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://www.office.com/launch/powerpoint?ui=id-ID&rs=ID&auth=2">
+            <span class="label">PowerPoint</span>
+            <span class="badge">WEB</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://docs.google.com/document/">
+            <span class="label">Google Docs</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://docs.google.com/spreadsheets/">
+            <span class="label">Google Sheets</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://docs.google.com/presentation/">
+            <span class="label">Google Slides</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://outlook.office.com/">
+            <span class="label">Outlook</span>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-title">Cloud</div>
+
+        <div class="sidebar-item" data-url="https://onedrive.live.com/">
+            <span class="label">OneDrive</span>
+        </div>
+
+        <div class="sidebar-item" data-url="https://drive.google.com/">
+            <span class="label">Google Drive</span>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-item" id="fullscreenBtn">
+                <span class="label">Fullscreen</span>
+                <span class="badge">F11</span>
+            </div>
+            <div class="sidebar-item" id="refreshBtn">
+                <span class="label">Refresh</span>
+                <span class="badge">Ctrl+R</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== IFRAME (SEKARANG FULLSCREEN 100%) ===== -->
+    <main class="iframe-container">
+        <div class="loading" id="loading">
+            <div class="loading-brand"><span>RETAS</span></div>
+            <div class="loading-sub">DESKTOP WEB</div>
+            <div class="spinner"></div>
+            <div class="loading-text">Memuat <span class="highlight">Desktop</span> Version</div>
+            <div class="loading-dots">
+                <span class="loading-dot"></span>
+                <span class="loading-dot"></span>
+                <span class="loading-dot"></span>
+            </div>
+        </div>
+        <iframe id="mainFrame" src="https://www.office.com/launch/word?ui=id-ID&rs=ID&auth=2"></iframe>
+    </main>
+
+    <!-- ===== TOAST ===== -->
+    <div class="toast" id="toast">
+        <span class="toast-dot success"></span>
+        <span id="toastMessage">Desktop mode aktif</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // PAKSA DESKTOP MODE
+        // ============================================================
+        var DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+        Object.defineProperty(navigator, 'userAgent', {
+            get: function() { return DESKTOP_UA; }
+        });
+
+        Object.defineProperty(navigator, 'platform', {
+            get: function() { return 'Win32'; }
+        });
+
+        // ============================================================
+        // ELEMEN
+        // ============================================================
+        var hamburger = document.getElementById('hamburger');
+        var sidebar = document.getElementById('sidebar');
+        var sidebarOverlay = document.getElementById('sidebarOverlay');
+        var frame = document.getElementById('mainFrame');
+        var loading = document.getElementById('loading');
+        var toast = document.getElementById('toast');
+        var toastMessage = document.getElementById('toastMessage');
+        var sidebarItems = document.querySelectorAll('.sidebar-item[data-url]');
+
+        var toastTimeout;
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type) {
+            type = type || 'success';
+            toastMessage.textContent = message;
+            var dot = toast.querySelector('.toast-dot');
+            dot.className = 'toast-dot ' + type;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(function() {
+                toast.classList.remove('show');
+            }, 2800);
+        }
+
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
+        function toggleSidebar() {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+            hamburger.classList.toggle('active');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+            hamburger.classList.remove('active');
+        }
+
+        // ============================================================
+        // BUKA APP
+        // ============================================================
+        function openApp(url, element) {
+            sidebarItems.forEach(function(item) {
+                item.classList.remove('active');
+            });
+            if (element) element.classList.add('active');
+
+            loading.classList.remove('hide');
+            frame.src = url;
+
+            frame.onload = function() {
+                loading.classList.add('hide');
+                var name = element ? element.querySelector('.label').textContent : 'App';
+                showToast(name + ' berhasil dimuat');
+            };
+
+            setTimeout(function() {
+                loading.classList.add('hide');
+            }, 5000);
+
+            closeSidebar();
+        }
+
+        // ============================================================
+        // EVENT
+        // ============================================================
+        hamburger.addEventListener('click', toggleSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        sidebarItems.forEach(function(item) {
+            item.addEventListener('click', function() {
+                var url = this.dataset.url;
+                if (url) {
+                    openApp(url, this);
+                    var name = this.querySelector('.label').textContent;
+                    showToast('Membuka ' + name, 'info');
+                }
+            });
+        });
+
+        // ============================================================
+        // FULLSCREEN
+        // ============================================================
+        document.getElementById('fullscreenBtn').addEventListener('click', function() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(function() {
+                    showToast('Fullscreen aktif');
+                })['catch'](function() {
+                    showToast('Gagal fullscreen', 'warning');
+                });
+            } else {
+                document.exitFullscreen().then(function() {
+                    showToast('Keluar fullscreen');
+                });
+            }
+            closeSidebar();
+        });
+
+        // ============================================================
+        // REFRESH
+        // ============================================================
+        document.getElementById('refreshBtn').addEventListener('click', function() {
+            frame.src = frame.src;
+            showToast('Refresh berhasil');
+            closeSidebar();
+        });
+
+        // ============================================================
+        // KEYBOARD
+        // ============================================================
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                closeSidebar();
+            }
+            if (e.key === 'F11') {
+                e.preventDefault();
+                document.getElementById('fullscreenBtn').click();
+            }
+        });
+
+        // ============================================================
+        // LOADING DEFAULT
+        // ============================================================
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                loading.classList.add('hide');
+                showToast('Desktop mode aktif');
+            }, 1600);
+        });
+    </script>
+</body>
+</html>
